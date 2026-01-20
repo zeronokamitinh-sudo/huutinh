@@ -1,0 +1,188 @@
+-- ==========================================
+-- RADIOACTIVE ALL-IN-ONE (FARM & SPIN)
+-- ==========================================
+local ScreenGui = Instance.new("ScreenGui")
+local MainFrame = Instance.new("Frame")
+local UICorner_Main = Instance.new("UICorner")
+local UIStroke = Instance.new("UIStroke")
+local Title = Instance.new("TextLabel")
+
+-- Nút cho FARM
+local FarmBtn = Instance.new("TextButton")
+local UICorner_Farm = Instance.new("UICorner")
+
+-- Nút cho SPIN
+local SpinBtn = Instance.new("TextButton")
+local UICorner_Spin = Instance.new("UICorner")
+
+-- Xóa bản cũ để tránh lỗi
+if game.CoreGui:FindFirstChild("Radioactive_AIO_V2") then
+    game.CoreGui.Radioactive_AIO_V2:Destroy()
+end
+
+ScreenGui.Name = "Radioactive_AIO_V2"
+ScreenGui.Parent = game.CoreGui
+ScreenGui.ResetOnSpawn = false
+
+-- ==========================================
+-- [1] LOGIC LƯU TRẠNG THÁI (GIỮ NGUYÊN)
+-- ==========================================
+local fileFarm = "RadioactiveConfig_V2.txt"
+local fileSpin = "Radioactive_Clean_Save.txt"
+
+local function saveState(file, val)
+    if writefile then pcall(function() writefile(file, tostring(val)) end) end
+end
+
+local function loadState(file)
+    if isfile and isfile(file) then
+        local success, content = pcall(function() return readfile(file) end)
+        return success and content == "true"
+    end
+    return false
+end
+
+local runningFarm = loadState(fileFarm)
+local isSpinning = loadState(fileSpin)
+
+-- ==========================================
+-- [2] THIẾT KẾ GIAO DIỆN (GỘP CHUNG)
+-- ==========================================
+MainFrame.Parent = ScreenGui
+MainFrame.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
+MainFrame.Position = UDim2.new(0.5, -110, 0.4, -90)
+MainFrame.Size = UDim2.new(0, 220, 0, 180) -- Tăng chiều cao để chứa 2 nút
+MainFrame.Active = true
+MainFrame.Draggable = true
+
+UICorner_Main.CornerRadius = UDim.new(0, 20)
+UICorner_Main.Parent = MainFrame
+
+UIStroke.Parent = MainFrame
+UIStroke.Color = Color3.fromRGB(0, 255, 150)
+UIStroke.Thickness = 3
+
+Title.Parent = MainFrame
+Title.Text = "RADIOACTIVE AIO"
+Title.TextColor3 = Color3.fromRGB(255, 255, 255)
+Title.BackgroundTransparency = 1
+Title.Size = UDim2.new(1, 0, 0, 45)
+Title.Font = Enum.Font.GothamBold
+Title.TextSize = 18
+
+-- NÚT FARM
+FarmBtn.Name = "FarmBtn"
+FarmBtn.Parent = MainFrame
+FarmBtn.BackgroundColor3 = runningFarm and Color3.fromRGB(200, 50, 50) or Color3.fromRGB(0, 170, 100)
+FarmBtn.Position = UDim2.new(0.1, 0, 0.28, 0)
+FarmBtn.Size = UDim2.new(0.8, 0, 0.3, 0)
+FarmBtn.Text = runningFarm and "● Farm: STOP" or "● Farm: START"
+FarmBtn.Font = Enum.Font.GothamBold
+FarmBtn.TextColor3 = Color3.new(1, 1, 1)
+FarmBtn.TextSize = 16
+
+UICorner_Farm.CornerRadius = UDim.new(0, 12)
+UICorner_Farm.Parent = FarmBtn
+
+-- NÚT SPIN
+SpinBtn.Name = "SpinBtn"
+SpinBtn.Parent = MainFrame
+SpinBtn.BackgroundColor3 = isSpinning and Color3.fromRGB(200, 50, 50) or Color3.fromRGB(0, 170, 100)
+SpinBtn.Position = UDim2.new(0.1, 0, 0.63, 0)
+SpinBtn.Size = UDim2.new(0.8, 0, 0.3, 0)
+SpinBtn.Text = isSpinning and "● Spin: STOP" or "● Spin: START"
+SpinBtn.Font = Enum.Font.GothamBold
+SpinBtn.TextColor3 = Color3.new(1, 1, 1)
+SpinBtn.TextSize = 16
+
+UICorner_Spin.CornerRadius = UDim.new(0, 12)
+UICorner_Spin.Parent = SpinBtn
+
+-- ==========================================
+-- [3] LOGIC XỬ LÝ (GIỮ NGUYÊN HOÀN TOÀN)
+-- ==========================================
+local lp = game.Players.LocalPlayer
+
+-- Logic kiểm tra vật phẩm của Farm
+local function ValidCoin(obj)
+    if not obj.Name:find("Radioactive") then return false end
+    if not (obj:IsA("MeshPart") or (obj:IsA("Part") and obj.Size.Y < 2)) then return false end
+    local s = obj.Size
+    if s.X > 2.8 and s.Y > 2.8 and s.Z > 2.8 then return false end
+    local blacklist = {"Head", "Torso", "Arm", "Leg", "Hand", "Foot", "Handle", "Humanoid"}
+    for _, name in pairs(blacklist) do if obj.Name:find(name) then return false end end
+    return true
+end
+
+-- Logic Quay siêu tốc
+local function FireSpin()
+    local targetKeywords = {"radioactive", "spin", "roll", "wheel"}
+    for _, v in pairs(game:GetDescendants()) do
+        if v:IsA("RemoteEvent") or v:IsA("RemoteFunction") then
+            local name = v.Name:lower()
+            local matches = 0
+            for _, key in pairs(targetKeywords) do if name:find(key) then matches = matches + 1 end end
+            if matches >= 1 then
+                for i = 1, 5 do
+                    if v:IsA("RemoteEvent") then
+                        v:FireServer()
+                        v:FireServer(20)
+                    else
+                        pcall(function() v:InvokeServer() end)
+                    end
+                end
+            end
+        end
+    end
+end
+
+-- Sự kiện bấm nút Farm
+FarmBtn.MouseButton1Click:Connect(function()
+    runningFarm = not runningFarm
+    FarmBtn.Text = runningFarm and "● Farm: STOP" or "● Farm: START"
+    FarmBtn.BackgroundColor3 = runningFarm and Color3.fromRGB(200, 50, 50) or Color3.fromRGB(0, 170, 100)
+    saveState(fileFarm, runningFarm)
+end)
+
+-- Sự kiện bấm nút Spin
+SpinBtn.MouseButton1Click:Connect(function()
+    isSpinning = not isSpinning
+    SpinBtn.Text = isSpinning and "● Spin: STOP" or "● Spin: START"
+    SpinBtn.BackgroundColor3 = isSpinning and Color3.fromRGB(200, 50, 50) or Color3.fromRGB(0, 170, 100)
+    saveState(fileSpin, isSpinning)
+end)
+
+-- Vòng lặp Farm (0.1s delay)
+task.spawn(function()
+    while true do
+        if runningFarm then
+            local char = lp.Character
+            local hrp = char and char:FindFirstChild("HumanoidRootPart")
+            if hrp then
+                for _, v in pairs(workspace:GetDescendants()) do
+                    if ValidCoin(v) then
+                        pcall(function()
+                            v.CanCollide = false
+                            v.CFrame = hrp.CFrame
+                            if firetouchinterest then
+                                firetouchinterest(hrp, v, 0)
+                                firetouchinterest(hrp, v, 1)
+                            end
+                        end)
+                    end
+                end
+            end
+        end
+        task.wait(0.1)
+    end
+end)
+
+-- Vòng lặp Spin (Max speed)
+task.spawn(function()
+    while true do
+        if isSpinning then
+            FireSpin()
+        end
+        task.wait()
+    end
+end)
